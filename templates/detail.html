@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ yaylov.nomi if yaylov else 'Yaylov' }} — PasturePro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;700;900&family=Nunito:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --green: #2d6a4f; --green-light: #52b788;
+            --green-pale: #d8f3dc; --sky: #e9f5f0;
+            --text: #1b3a2d; --muted: #6b8f7e; --white: #fff;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Nunito', sans-serif; background: var(--sky); color: var(--text); }
+        nav {
+            background: var(--green); padding: 0 2rem;
+            display: flex; align-items: center; justify-content: space-between;
+            height: 64px; box-shadow: 0 2px 16px rgba(45,106,79,0.18);
+        }
+        .nav-brand { font-family: 'Unbounded', sans-serif; color: #fff; font-size: 1.1rem; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+        .nav-links { display: flex; gap: 0.5rem; }
+        .nav-links a { color: var(--green-pale); text-decoration: none; padding: 8px 18px; border-radius: 8px; font-weight: 600; font-size: 0.92rem; transition: background 0.2s; }
+        .nav-links a:hover { background: rgba(255,255,255,0.15); color: #fff; }
+
+        main { max-width: 1100px; margin: 0 auto; padding: 2rem 1.5rem; }
+        .back-link { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); text-decoration: none; font-weight: 600; font-size: 0.88rem; margin-bottom: 1.2rem; }
+        .back-link:hover { color: var(--green); }
+
+        .hero {
+            background: var(--green);
+            color: #fff;
+            border-radius: 20px;
+            padding: 2rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+        .hero h1 { font-family: 'Unbounded', sans-serif; font-size: 1.6rem; font-weight: 900; }
+        .hero .sub { opacity: 0.75; font-size: 0.9rem; margin-top: 4px; }
+        .hero .badge {
+            padding: 8px 20px; border-radius: 20px; font-size: 0.88rem; font-weight: 700;
+            background: rgba(255,255,255,0.2); color: #fff; white-space: nowrap;
+        }
+
+        .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
+        .card { background: var(--white); border-radius: 16px; padding: 1.5rem; box-shadow: 0 4px 24px rgba(45,106,79,0.08); }
+        .card-title { font-family: 'Unbounded', sans-serif; font-size: 0.9rem; font-weight: 700; color: var(--green); margin-bottom: 1rem; }
+
+        #miniMap { width: 100%; height: 220px; border-radius: 12px; }
+
+        table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        th { background: var(--sky); color: var(--muted); font-weight: 700; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.5px; padding: 10px 12px; text-align: left; }
+        td { padding: 10px 12px; border-bottom: 1px solid #eef5f1; }
+        tr:last-child td { border-bottom: none; }
+
+        .info-list { list-style: none; }
+        .info-list li { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--sky); font-size: 0.9rem; }
+        .info-list li:last-child { border-bottom: none; }
+        .info-list .lbl { color: var(--muted); }
+        .info-list .val { font-weight: 700; }
+
+        @media(max-width:700px){ .grid2{ grid-template-columns:1fr; } .hero{ flex-direction:column; } }
+    </style>
+</head>
+<body>
+<nav>
+    <div class="nav-brand"><span>🌿</span> PasturePro</div>
+    <div class="nav-links">
+        <a href="/">📊 Dashboard</a>
+        <a href="/xarita">🗺️ Xarita</a>
+    </div>
+</nav>
+
+<main>
+    <a href="/" class="back-link">← Orqaga</a>
+
+    {% if yaylov %}
+    <div class="hero">
+        <div>
+            <h1>🌿 {{ yaylov.nomi }}</h1>
+            <div class="sub">{{ yaylov.izoh or 'Yaylov haqida ma\'lumot' }}</div>
+        </div>
+        <div class="badge">
+            {% if yaylov.holati == 'yaxshi' %}✅ Yaxshi holat
+            {% elif yaylov.holati == "o'rtacha" %}⚠️ O'rtacha holat
+            {% else %}❌ Yomon holat{% endif %}
+        </div>
+    </div>
+
+    <div class="grid2">
+        <!-- INFO -->
+        <div class="card">
+            <div class="card-title">📋 Asosiy Ma'lumotlar</div>
+            <ul class="info-list">
+                <li><span class="lbl">📐 Maydon</span><span class="val">{{ yaylov.hudud_ga }} gektar</span></li>
+                <li><span class="lbl">📍 Kenglik (Lat)</span><span class="val">{{ yaylov.joylashuv_lat }}</span></li>
+                <li><span class="lbl">📍 Uzunlik (Lng)</span><span class="val">{{ yaylov.joylashuv_lng }}</span></li>
+                <li><span class="lbl">📅 Yaratilgan</span><span class="val">{{ yaylov.yaratilgan.strftime('%d.%m.%Y') if yaylov.yaratilgan else '—' }}</span></li>
+            </ul>
+        </div>
+
+        <!-- MINI MAP -->
+        <div class="card" style="padding:1rem;">
+            <div class="card-title">🗺️ Joylashuv</div>
+            <div id="miniMap"></div>
+        </div>
+    </div>
+
+    <div class="grid2">
+        <!-- CHORVA -->
+        <div class="card">
+            <div class="card-title">🐑 Chorva Ma'lumotlari</div>
+            {% if chorva %}
+            <table>
+                <thead><tr><th>Turi</th><th>Soni</th><th>Sana</th></tr></thead>
+                <tbody>
+                {% for c in chorva %}
+                <tr>
+                    <td>{{ c.turi }}</td>
+                    <td><strong>{{ c.soni }} bosh</strong></td>
+                    <td style="color:var(--muted);">{{ c.sana }}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p style="color:var(--muted);text-align:center;padding:1.5rem;">Ma'lumot yo'q</p>
+            {% endif %}
+        </div>
+
+        <!-- MONITORING -->
+        <div class="card">
+            <div class="card-title">📊 Monitoring (Oxirgi)</div>
+            {% if monitoring %}
+            <table>
+                <thead><tr><th>Sana</th><th>O't (cm)</th><th>Namlik %</th><th>Harorat °C</th></tr></thead>
+                <tbody>
+                {% for m in monitoring %}
+                <tr>
+                    <td style="color:var(--muted);">{{ m.sana }}</td>
+                    <td>{{ m.o_t_balandligi }}</td>
+                    <td>{{ m.namlik }}</td>
+                    <td>{{ m.temperatura }}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p style="color:var(--muted);text-align:center;padding:1.5rem;">Ma'lumot yo'q</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <script>
+    const lat = {{ yaylov.joylashuv_lat }};
+    const lng = {{ yaylov.joylashuv_lng }};
+
+    const miniMap = L.map('miniMap').setView([lat, lng], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap', maxZoom: 19
+    }).addTo(miniMap);
+
+    L.marker([lat, lng]).addTo(miniMap)
+        .bindPopup('<strong>{{ yaylov.nomi }}</strong>').openPopup();
+    </script>
+
+    {% else %}
+    <div style="text-align:center;padding:4rem;color:var(--muted);">
+        <div style="font-size:3rem;">🌾</div>
+        <p>Yaylov topilmadi</p>
+        <a href="/" style="color:var(--green);font-weight:700;">Bosh sahifaga qaytish</a>
+    </div>
+    {% endif %}
+</main>
+</body>
+</html>

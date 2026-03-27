@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yaylov Xaritasi</title>
+    <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;700;900&family=Nunito:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        :root {
+            --green: #2d6a4f;
+            --green-light: #52b788;
+            --green-pale: #d8f3dc;
+            --sky: #e9f5f0;
+            --text: #1b3a2d;
+            --muted: #6b8f7e;
+            --white: #ffffff;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Nunito', sans-serif; background: var(--sky); color: var(--text); height: 100vh; display: flex; flex-direction: column; }
+
+        nav {
+            background: var(--green);
+            padding: 0 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 64px;
+            box-shadow: 0 2px 16px rgba(45,106,79,0.18);
+            flex-shrink: 0;
+        }
+        .nav-brand {
+            font-family: 'Unbounded', sans-serif;
+            color: var(--white);
+            font-size: 1.1rem;
+            font-weight: 700;
+            display: flex; align-items: center; gap: 10px;
+        }
+        .nav-links { display: flex; gap: 0.5rem; }
+        .nav-links a {
+            color: var(--green-pale);
+            text-decoration: none;
+            padding: 8px 18px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.92rem;
+            transition: background 0.2s;
+        }
+        .nav-links a:hover, .nav-links a.active {
+            background: rgba(255,255,255,0.15);
+            color: #fff;
+        }
+
+        .map-container {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* SIDEBAR */
+        .sidebar {
+            width: 320px;
+            background: var(--white);
+            box-shadow: 2px 0 16px rgba(45,106,79,0.08);
+            overflow-y: auto;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+        }
+        .sidebar-header {
+            padding: 1.2rem 1.4rem;
+            border-bottom: 2px solid var(--sky);
+        }
+        .sidebar-title {
+            font-family: 'Unbounded', sans-serif;
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: var(--green);
+        }
+        .sidebar-sub { font-size: 0.82rem; color: var(--muted); margin-top: 2px; }
+
+        .yaylov-list { padding: 0.8rem; flex: 1; }
+        .yaylov-item {
+            border-radius: 12px;
+            padding: 0.9rem 1rem;
+            margin-bottom: 0.6rem;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: all 0.2s;
+            background: var(--sky);
+        }
+        .yaylov-item:hover { border-color: var(--green-light); background: var(--green-pale); }
+        .yaylov-item.active { border-color: var(--green); background: var(--green-pale); }
+        .yaylov-item .name {
+            font-weight: 700;
+            font-size: 0.95rem;
+            color: var(--text);
+        }
+        .yaylov-item .meta {
+            font-size: 0.8rem;
+            color: var(--muted);
+            margin-top: 4px;
+            display: flex;
+            gap: 10px;
+        }
+        .badge {
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            display: inline-block;
+            margin-top: 6px;
+        }
+        .badge-yaxshi { background: #d8f3dc; color: #2d6a4f; }
+        .badge-ortacha { background: #fef3c7; color: #92400e; }
+        .badge-yomon { background: #fee2e2; color: #b91c1c; }
+
+        /* INFO PANEL */
+        .info-panel {
+            margin: 0 0.8rem 0.8rem;
+            background: var(--green);
+            color: #fff;
+            border-radius: 14px;
+            padding: 1.2rem;
+            display: none;
+        }
+        .info-panel.show { display: block; }
+        .info-panel .iname {
+            font-family: 'Unbounded', sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+            margin-bottom: 0.6rem;
+        }
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            padding: 4px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.15);
+        }
+        .info-row:last-child { border-bottom: none; }
+        .info-row .ilabel { opacity: 0.75; }
+        .info-row .ivalue { font-weight: 700; }
+        .btn-detail {
+            display: block;
+            text-align: center;
+            margin-top: 1rem;
+            padding: 8px;
+            background: rgba(255,255,255,0.2);
+            color: #fff;
+            border-radius: 10px;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 0.85rem;
+            transition: background 0.2s;
+        }
+        .btn-detail:hover { background: rgba(255,255,255,0.35); }
+
+        /* MAP */
+        #map { flex: 1; }
+
+        /* Leaflet popup custom */
+        .leaflet-popup-content-wrapper {
+            border-radius: 14px !important;
+            font-family: 'Nunito', sans-serif !important;
+        }
+        .popup-title {
+            font-family: 'Unbounded', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: var(--green);
+            margin-bottom: 6px;
+        }
+        .popup-row { font-size: 0.83rem; color: var(--text); padding: 2px 0; }
+        .popup-btn {
+            display: block;
+            margin-top: 10px;
+            text-align: center;
+            background: var(--green);
+            color: #fff;
+            padding: 7px 14px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 0.82rem;
+        }
+    </style>
+</head>
+<body>
+<nav>
+    <div class="nav-brand"><span>🌿</span> PasturePro</div>
+    <div class="nav-links">
+        <a href="/">📊 Dashboard</a>
+        <a href="/xarita" class="active">🗺️ Xarita</a>
+    </div>
+</nav>
+
+<div class="map-container">
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-title">🗺️ Yaylov Xaritasi</div>
+            <div class="sidebar-sub">{{ yaylovlar|length }} ta yaylov ko'rsatilmoqda</div>
+        </div>
+
+        <!-- INFO PANEL -->
+        <div class="info-panel" id="infoPanel">
+            <div class="iname" id="iName"></div>
+            <div class="info-row"><span class="ilabel">📐 Maydon</span><span class="ivalue" id="iHudud"></span></div>
+            <div class="info-row"><span class="ilabel">🐑 Chorva</span><span class="ivalue" id="iChorva"></span></div>
+            <div class="info-row"><span class="ilabel">📍 Holat</span><span class="ivalue" id="iHolat"></span></div>
+            <a class="btn-detail" id="iLink" href="#">Batafsil ko'rish →</a>
+        </div>
+
+        <div class="yaylov-list">
+            {% for y in yaylovlar %}
+            <div class="yaylov-item" onclick="focusYaylov({{ loop.index0 }})" id="item-{{ loop.index0 }}">
+                <div class="name">{{ y.nomi }}</div>
+                <div class="meta">
+                    <span>📐 {{ y.hudud_ga }} ga</span>
+                    <span>🐑 {{ y.jami_chorva }} bosh</span>
+                </div>
+                {% if y.holati == 'yaxshi' %}
+                    <span class="badge badge-yaxshi">✅ Yaxshi</span>
+                {% elif y.holati == "o'rtacha" %}
+                    <span class="badge badge-ortacha">⚠️ O'rtacha</span>
+                {% else %}
+                    <span class="badge badge-yomon">❌ Yomon</span>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- MAP -->
+    <div id="map"></div>
+</div>
+
+<script>
+const yaylovlar = {{ yaylovlar | tojson }};
+
+// Map init — O'zbekiston markazi
+const map = L.map('map').setView([41.2995, 64.0], 6);
+
+// OpenStreetMap tiles (bepul)
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap contributors',
+    maxZoom: 19
+}).addTo(map);
+
+// Marker colors by status
+function getColor(holat) {
+    if (holat === 'yaxshi') return '#2d6a4f';
+    if (holat === "o'rtacha") return '#e9c46a';
+    return '#e76f51';
+}
+
+function makeIcon(holat) {
+    const color = getColor(holat);
+    return L.divIcon({
+        html: `<div style="
+            width:36px; height:36px;
+            background:${color};
+            border:3px solid #fff;
+            border-radius:50% 50% 50% 0;
+            transform:rotate(-45deg);
+            box-shadow:0 4px 12px rgba(0,0,0,0.25);
+        "></div>`,
+        iconSize: [36, 36],
+        iconAnchor: [18, 36],
+        popupAnchor: [0, -38],
+        className: ''
+    });
+}
+
+const markers = [];
+
+yaylovlar.forEach((y, i) => {
+    const lat = parseFloat(y.joylashuv_lat);
+    const lng = parseFloat(y.joylashuv_lng);
+    if (isNaN(lat) || isNaN(lng)) return;
+
+    const marker = L.marker([lat, lng], { icon: makeIcon(y.holati) }).addTo(map);
+
+    const holatBadge = y.holati === 'yaxshi' ? '✅ Yaxshi' : y.holati === "o'rtacha" ? '⚠️ O\'rtacha' : '❌ Yomon';
+
+    marker.bindPopup(`
+        <div class="popup-title">🌿 ${y.nomi}</div>
+        <div class="popup-row">📐 Maydon: <strong>${y.hudud_ga} ga</strong></div>
+        <div class="popup-row">🐑 Chorva: <strong>${y.jami_chorva} bosh</strong></div>
+        <div class="popup-row">📍 Holat: <strong>${holatBadge}</strong></div>
+        ${y.izoh ? `<div class="popup-row" style="color:#6b8f7e;margin-top:4px;">${y.izoh}</div>` : ''}
+        <a class="popup-btn" href="/yaylov/${y.id}">Batafsil ko'rish →</a>
+    `);
+
+    marker.on('click', () => {
+        showInfo(y, i);
+    });
+
+    markers.push(marker);
+});
+
+// Sidebar click → map focus
+function focusYaylov(i) {
+    const y = yaylovlar[i];
+    const lat = parseFloat(y.joylashuv_lat);
+    const lng = parseFloat(y.joylashuv_lng);
+    map.flyTo([lat, lng], 13, { duration: 1.2 });
+    markers[i].openPopup();
+    showInfo(y, i);
+
+    document.querySelectorAll('.yaylov-item').forEach(el => el.classList.remove('active'));
+    document.getElementById(`item-${i}`).classList.add('active');
+}
+
+function showInfo(y, i) {
+    document.getElementById('iName').textContent = '🌿 ' + y.nomi;
+    document.getElementById('iHudud').textContent = y.hudud_ga + ' ga';
+    document.getElementById('iChorva').textContent = y.jami_chorva + ' bosh';
+    document.getElementById('iHolat').textContent = y.holati === 'yaxshi' ? '✅ Yaxshi' : y.holati === "o'rtacha" ? "⚠️ O'rtacha" : '❌ Yomon';
+    document.getElementById('iLink').href = `/yaylov/${y.id}`;
+    document.getElementById('infoPanel').classList.add('show');
+
+    document.querySelectorAll('.yaylov-item').forEach(el => el.classList.remove('active'));
+    document.getElementById(`item-${i}`).classList.add('active');
+}
+
+// Fit all markers on load
+if (markers.length > 0) {
+    const group = L.featureGroup(markers);
+    map.fitBounds(group.getBounds().pad(0.15));
+}
+</script>
+</body>
+</html>

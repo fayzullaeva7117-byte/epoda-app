@@ -1,0 +1,361 @@
+/* ──────────────────────────────────────────────
+   CHORVACHILIK MONITORING — style.css
+   ────────────────────────────────────────────── */
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --green-dark:  #1a4731;
+  --green-mid:   #2d6a4f;
+  --green-light: #40916c;
+  --green-soft:  #52b788;
+  --accent-amber:  #f4a261;
+  --accent-teal:   #48cae4;
+  --accent-red:    #e76f51;
+  --accent-purple: #9b5de5;
+  --bg:     #f0f4f0;
+  --card:   #ffffff;
+  --text:   #1b2d24;
+  --muted:  #6b8a7a;
+  --border: #d8e8e0;
+}
+
+body {
+  font-family: 'Nunito', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  min-height: 100vh;
+  font-size: 13px;
+}
+
+/* ── SIDEBAR ── */
+.sidebar {
+  width: 200px;
+  min-width: 200px;
+  background: var(--green-dark);
+  display: flex;
+  flex-direction: column;
+}
+
+.logo {
+  padding: 18px 16px 14px;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+
+.logo-title {
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.logo-sub { color: rgba(255,255,255,0.45); font-size: 10px; margin-top: 2px; }
+
+.nav { flex: 1; padding: 10px 0; }
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 16px;
+  color: rgba(255,255,255,0.6);
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: all 0.2s;
+  border-left: 3px solid transparent;
+}
+
+.nav-item:hover { color: #fff; background: rgba(255,255,255,0.06); }
+
+.nav-item.active {
+  color: #fff;
+  background: rgba(255,255,255,0.1);
+  border-left-color: var(--green-soft);
+}
+
+.nav-icon { font-size: 14px; width: 18px; text-align: center; }
+
+/* ── MAIN ── */
+.main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+/* ── TOPBAR ── */
+.topbar {
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.topbar-title { font-size: 17px; font-weight: 800; }
+.topbar-sub   { font-size: 10.5px; color: var(--muted); margin-top: 1px; }
+
+.topbar-right { display: flex; align-items: center; gap: 10px; }
+
+.badge {
+  display: flex; align-items: center; gap: 5px;
+  background: #e8f5ee; border: 1px solid #b7dfc8;
+  border-radius: 20px; padding: 4px 10px;
+  font-size: 11px; font-weight: 700; color: var(--green-mid);
+}
+
+.notif-btn {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: #fef3e2; border: 1px solid #fdd9a0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; cursor: pointer; position: relative;
+}
+
+.notif-dot {
+  position: absolute; top: 4px; right: 4px;
+  width: 7px; height: 7px;
+  background: var(--accent-red); border-radius: 50%;
+  border: 1.5px solid #fff;
+}
+
+/* ── CONTENT ── */
+.content { flex: 1; overflow-y: auto; padding: 16px 20px; }
+
+/* ── TOP CARDS ── */
+.top-cards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.card {
+  background: var(--card);
+  border-radius: 12px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  position: relative;
+  overflow: hidden;
+}
+
+.card.green-card  { background: linear-gradient(135deg, #e8f5ee, #d4edda); }
+.card.teal-card   { background: linear-gradient(135deg, #e0f7fa, #b2ebf2); }
+.card.amber-card  { background: linear-gradient(135deg, #fff8e1, #ffecb3); }
+.card.purple-card { background: linear-gradient(135deg, #f3e5f5, #e1bee7); }
+
+.card-label {
+  font-size: 10.5px; color: var(--muted);
+  font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+}
+
+.card-value { font-size: 26px; font-weight: 800; margin: 4px 0 2px; line-height: 1; }
+
+.card-trend       { font-size: 10.5px; font-weight: 700; }
+.card-trend.good  { color: var(--green-soft); }
+.card-trend.warn  { color: var(--accent-amber); }
+.card-trend.bad   { color: var(--accent-red); }
+
+.card-icon {
+  position: absolute; top: 12px; right: 12px;
+  width: 36px; height: 36px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+}
+
+.progress-bar {
+  height: 4px; background: #eee;
+  border-radius: 4px; overflow: hidden; margin-top: 8px;
+}
+
+.progress-fill { height: 100%; border-radius: 4px; transition: width 0.6s ease; }
+
+.progress-meta {
+  display: flex; justify-content: space-between;
+  font-size: 9.5px; color: var(--muted); margin-top: 3px;
+}
+
+/* ── SECTION TITLE ── */
+.section-title {
+  font-size: 13px; font-weight: 800;
+  color: var(--text); margin-bottom: 10px;
+  display: flex; align-items: center; gap: 6px;
+}
+
+/* ── HERD STATUS ── */
+.herd-section {
+  background: linear-gradient(135deg, #fffbf0, #fff8e1);
+  border: 1px solid #fde68a;
+  border-radius: 12px; padding: 14px; margin-bottom: 14px;
+}
+
+.herd-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+
+.herd-card {
+  background: #fff; border-radius: 10px; padding: 12px;
+  border: 1px solid #f0e68c; text-align: center;
+}
+
+.herd-name  { font-size: 13px; font-weight: 800; }
+.herd-count { font-size: 11px; color: var(--muted); margin: 2px 0; }
+.herd-loc   { font-size: 10px; font-weight: 700; }
+.herd-loc.ok     { color: var(--green-soft); }
+.herd-loc.warn   { color: var(--accent-amber); }
+.herd-loc.danger { color: var(--accent-red); }
+
+/* ── BOTTOM GRID (Lokalizatsiya + Inventarizatsiya) ── */
+.bottom-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+/* ── MAP ── */
+.loc-card, .inv-card {
+  background: var(--card);
+  border-radius: 12px; padding: 14px;
+  border: 1px solid var(--border);
+}
+
+.map-placeholder {
+  background: linear-gradient(135deg, #e8f5ee, #d4f1e4);
+  border-radius: 10px; height: 170px;
+  position: relative; overflow: hidden;
+  margin: 10px 0; border: 1px solid #b7dfc8;
+}
+
+.map-grid {
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(45,106,79,0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(45,106,79,0.08) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.map-dot {
+  position: absolute;
+  width: 12px; height: 12px; border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+}
+
+.map-dot.pulse::after {
+  content: '';
+  position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%,-50%);
+  width: 24px; height: 24px; border-radius: 50%;
+  background: inherit; opacity: 0.25;
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%,100% { transform: translate(-50%,-50%) scale(1); opacity: 0.25; }
+  50%      { transform: translate(-50%,-50%) scale(1.6); opacity: 0; }
+}
+
+.map-label {
+  position: absolute; background: #fff;
+  border-radius: 6px; padding: 2px 6px;
+  font-size: 9px; font-weight: 700;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.12);
+  white-space: nowrap;
+}
+
+.water-icon { position: absolute; font-size: 16px; }
+
+.map-legend { display: flex; gap: 10px; flex-wrap: wrap; }
+
+.legend-item {
+  display: flex; align-items: center; gap: 5px;
+  font-size: 10.5px; color: var(--muted); font-weight: 600;
+}
+
+.legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+/* ── INVENTARIZATSIYA QURILMALAR ── */
+.divider {
+  font-size: 9.5px; font-weight: 700;
+  color: var(--muted); text-transform: uppercase;
+  letter-spacing: 0.5px; margin: 8px 0 4px;
+  padding-bottom: 3px; border-bottom: 1px dashed var(--border);
+}
+
+.device-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+
+.device-item {
+  background: #f8faf8; border-radius: 8px;
+  padding: 8px 10px; border: 1px solid var(--border);
+}
+
+.device-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+.device-name  { font-size: 10.5px; font-weight: 700; color: var(--text); }
+.device-count { font-size: 10px; color: var(--muted); }
+
+.bat-bar { height: 5px; background: #e0e0e0; border-radius: 4px; overflow: hidden; }
+.bat-fill { height: 100%; border-radius: 4px; transition: width 0.6s ease; }
+.bat-meta { display: flex; justify-content: space-between; font-size: 9px; color: var(--muted); margin-top: 2px; }
+
+/* ── INVENTARIZATSIYA JADVAL ── */
+.inv-table { width: 100%; border-collapse: collapse; }
+
+.inv-table th {
+  text-align: left; font-size: 10px; font-weight: 700;
+  color: var(--muted); text-transform: uppercase;
+  padding: 4px 6px; border-bottom: 2px solid var(--border);
+  letter-spacing: 0.4px;
+}
+
+.inv-table td { padding: 6px 6px; font-size: 11px; border-bottom: 1px solid #f0f4f0; vertical-align: middle; }
+.inv-table tr:last-child td { border-bottom: none; }
+.inv-table tr:hover td { background: #f8faf8; }
+
+.chip { display: inline-block; padding: 2px 7px; border-radius: 20px; font-size: 9.5px; font-weight: 700; }
+.chip.ok       { background: #d4f1e4; color: var(--green-mid); }
+.chip.low      { background: #fff3cd; color: #856404; }
+.chip.critical { background: #ffe0da; color: #c0392b; }
+.chip.offline  { background: #ebebeb; color: #555; }
+.chip.order    { background: #e8e0ff; color: #6a0dad; }
+
+/* ── BOTTOM ROW (Iqlim + Faoliyat) ── */
+.bottom-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+.climate-card {
+  background: linear-gradient(135deg, #e0f7fa, #b2f5ea);
+  border-radius: 12px; padding: 14px; border: 1px solid #80deea;
+}
+
+.climate-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+
+.climate-item {
+  background: rgba(255,255,255,0.7); border-radius: 8px;
+  padding: 8px 10px; display: flex; align-items: center; gap: 8px;
+}
+
+.climate-icon  { font-size: 18px; }
+.climate-label { font-size: 9.5px; color: var(--muted); font-weight: 700; }
+.climate-val   { font-size: 13px; font-weight: 800; color: var(--text); }
+
+/* ── FAOLIYAT ── */
+.activity-card {
+  background: var(--card); border-radius: 12px;
+  padding: 14px; border: 1px solid var(--border);
+}
+
+.activity-list { margin-top: 8px; }
+
+.activity-item {
+  display: flex; gap: 10px; padding: 7px 0;
+  border-bottom: 1px solid #f0f4f0; align-items: flex-start;
+}
+
+.activity-item:last-child { border-bottom: none; }
+
+.act-time {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px; color: var(--muted);
+  min-width: 40px; padding-top: 1px;
+}
+
+.act-dot  { width: 8px; height: 8px; border-radius: 50%; margin-top: 4px; flex-shrink: 0; }
+.act-text { font-size: 11.5px; font-weight: 600; }
+.act-sub  { font-size: 10px; color: var(--muted); margin-top: 1px; }

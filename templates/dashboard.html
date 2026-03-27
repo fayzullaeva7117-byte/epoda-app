@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>e-Poda — Chorvachilik Monitoring</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{
+  --sidebar:#1a2332;
+  --sidebar-hover:#243040;
+  --sidebar-active:#2d6a4f;
+  --sidebar-text:#a8bcc8;
+  --bg:#f0f4f8;
+  --white:#ffffff;
+  --border:#dde4ec;
+  --text:#1a2332;
+  --muted:#6b7f96;
+  --green:#2d6a4f;
+  --green2:#52b788;
+  --green-light:#e8f5ee;
+  --orange:#e87c2a;
+  --orange-bg:#fff4ec;
+  --blue:#1976d2;
+  --blue-bg:#e8f0fe;
+  --purple:#7b3fa0;
+  --purple-bg:#f3e8ff;
+  --red:#d32f2f;
+  --red-bg:#fdecea;
+  --yellow:#f59e0b;
+  --yellow-bg:#fffbeb;
+  --card-shadow:0 2px 12px rgba(26,35,50,0.08);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);display:flex;min-height:100vh;font-size:14px;}
+
+/* SIDEBAR */
+.sidebar{width:210px;flex-shrink:0;background:var(--sidebar);display:flex;flex-direction:column;position:fixed;top:0;left:0;height:100vh;z-index:100;overflow-y:auto;}
+.sidebar::-webkit-scrollbar{width:3px;}
+.sidebar::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.1);border-radius:2px;}
+.s-logo{padding:18px 16px 14px;display:flex;align-items:center;gap:10px;border-bottom:1px solid rgba(255,255,255,0.08);}
+.s-logo-icon{width:34px;height:34px;background:linear-gradient(135deg,var(--green),var(--green2));border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0;}
+.s-logo-text{font-family:'Montserrat',sans-serif;font-size:0.95rem;font-weight:800;color:#fff;}
+.s-logo-sub{font-size:0.65rem;color:var(--sidebar-text);margin-top:1px;}
+.s-nav{padding:8px 0;}
+.s-item{display:flex;align-items:center;gap:10px;padding:9px 16px;font-size:0.82rem;font-weight:500;color:var(--sidebar-text);text-decoration:none;cursor:pointer;transition:all 0.15s;position:relative;}
+.s-item:hover{background:var(--sidebar-hover);color:#fff;}
+.s-item.active{background:var(--sidebar-active);color:#fff;font-weight:600;}
+.s-item.active::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--green2);}
+.s-section{padding:14px 16px 4px;font-size:0.67rem;font-weight:700;color:rgba(168,188,200,0.5);text-transform:uppercase;letter-spacing:1px;}
+.s-user{margin-top:auto;padding:12px 16px;border-top:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;gap:10px;}
+.s-avatar{width:32px;height:32px;background:linear-gradient(135deg,#2d6a4f,#52b788);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:0.9rem;flex-shrink:0;}
+.s-uname{font-size:0.8rem;font-weight:600;color:#fff;}
+.s-urole{font-size:0.68rem;color:var(--sidebar-text);}
+
+/* MAIN */
+.main{margin-left:210px;flex:1;display:flex;flex-direction:column;min-height:100vh;}
+.topbar{background:var(--white);border-bottom:1px solid var(--border);padding:0 24px;height:52px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50;box-shadow:0 1px 4px rgba(0,0,0,0.05);}
+.tb-breadcrumb{font-size:0.8rem;color:var(--muted);}
+.tb-breadcrumb span{color:var(--text);font-weight:600;}
+.tb-right{display:flex;align-items:center;gap:10px;}
+.tb-date{font-size:0.78rem;color:var(--muted);padding:5px 12px;background:var(--bg);border-radius:6px;border:1px solid var(--border);}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 16px;border-radius:7px;font-family:'Inter',sans-serif;font-weight:600;font-size:0.8rem;cursor:pointer;border:none;text-decoration:none;transition:all 0.15s;}
+.btn-primary{background:var(--green);color:#fff;box-shadow:0 2px 8px rgba(45,106,79,0.3);}
+.btn-primary:hover{background:#235a41;}
+.btn-outline{background:transparent;border:1.5px solid var(--green);color:var(--green);}
+.btn-outline:hover{background:var(--green);color:#fff;}
+.btn-sm{padding:5px 12px;font-size:0.76rem;}
+
+/* SENSOR STRIP */
+.sensor-strip{display:flex;background:var(--white);border-bottom:2px solid var(--border);overflow-x:auto;}
+.sensor{display:flex;align-items:center;gap:12px;padding:12px 22px;border-right:1px solid var(--border);flex-shrink:0;min-width:155px;}
+.sensor-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.25rem;flex-shrink:0;}
+.si-o{background:var(--orange-bg);}
+.si-b{background:var(--blue-bg);}
+.si-p{background:var(--purple-bg);}
+.si-g{background:var(--green-light);}
+.sensor-label{font-size:0.68rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;}
+.sensor-val{font-family:'Montserrat',sans-serif;font-size:1.3rem;font-weight:800;color:var(--text);line-height:1.2;}
+.sensor-val .unit{font-size:0.78rem;font-weight:600;color:var(--muted);}
+.s-ok{font-size:0.67rem;color:var(--green2);}
+.s-warn{font-size:0.67rem;color:var(--yellow);}
+
+/* CONTENT */
+.content{padding:18px 24px;flex:1;}
+.sec-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.sec-title{font-family:'Montserrat',sans-serif;font-size:0.88rem;font-weight:800;color:var(--text);display:flex;align-items:center;gap:8px;}
+.sec-title::before{content:'';width:3px;height:15px;background:var(--green);border-radius:2px;}
+.sec-link{font-size:0.74rem;color:var(--green);font-weight:600;text-decoration:none;}
+.sec-link:hover{text-decoration:underline;}
+
+/* KPI GRID */
+.kpi-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:16px;}
+.kpi{background:var(--white);border-radius:12px;padding:14px;box-shadow:var(--card-shadow);border:1px solid var(--border);display:flex;flex-direction:column;gap:5px;transition:transform 0.15s;animation:fadeUp 0.4s both;}
+.kpi:hover{transform:translateY(-2px);}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.kpi:nth-child(1){animation-delay:0.04s}.kpi:nth-child(2){animation-delay:0.07s}.kpi:nth-child(3){animation-delay:0.1s}.kpi:nth-child(4){animation-delay:0.13s}.kpi:nth-child(5){animation-delay:0.16s}
+.kpi-icon{font-size:1.6rem;}
+.kpi-label{font-size:0.67rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;line-height:1.3;}
+.kpi-val{font-family:'Montserrat',sans-serif;font-size:1.65rem;font-weight:900;color:var(--text);line-height:1;}
+.kpi-badge{font-size:0.67rem;font-weight:700;padding:2px 8px;border-radius:10px;display:inline-block;}
+.kb-g{background:var(--green-light);color:var(--green);}
+.kb-o{background:var(--orange-bg);color:var(--orange);}
+.kb-r{background:var(--red-bg);color:var(--red);}
+.kb-b{background:var(--blue-bg);color:var(--blue);}
+
+/* MAIN GRID */
+.main-grid{display:grid;grid-template-columns:1.5fr 1fr;gap:14px;margin-bottom:16px;}
+.card{background:var(--white);border-radius:12px;padding:16px;box-shadow:var(--card-shadow);border:1px solid var(--border);}
+
+/* TABLE */
+table{width:100%;border-collapse:collapse;}
+th{padding:8px 12px;text-align:left;font-size:0.67rem;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:var(--muted);background:var(--bg);}
+th:first-child{border-radius:6px 0 0 6px;}th:last-child{border-radius:0 6px 6px 0;}
+td{padding:10px 12px;border-bottom:1px solid var(--bg);font-size:0.81rem;}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:#fafbfc;}
+.badge{padding:3px 9px;border-radius:12px;font-size:0.69rem;font-weight:700;}
+.bg-g{background:var(--green-light);color:var(--green);}
+.bg-y{background:var(--yellow-bg);color:#b45309;}
+.bg-r{background:var(--red-bg);color:var(--red);}
+.bg-b{background:var(--blue-bg);color:var(--blue);}
+.tlink{color:var(--green);text-decoration:none;font-size:0.75rem;font-weight:600;}
+
+/* ALERTS */
+.alert-row{display:flex;gap:10px;padding:9px 10px;border-radius:8px;margin-bottom:7px;border-left:3px solid transparent;}
+.alert-row:last-child{margin-bottom:0;}
+.ar-r{background:var(--red-bg);border-color:var(--red);}
+.ar-y{background:var(--yellow-bg);border-color:var(--yellow);}
+.ar-b{background:var(--blue-bg);border-color:var(--blue);}
+.ar-g{background:var(--green-light);border-color:var(--green2);}
+.ar-ico{font-size:0.95rem;flex-shrink:0;margin-top:1px;}
+.ar-title{font-size:0.79rem;font-weight:700;color:var(--text);}
+.ar-sub{font-size:0.72rem;color:var(--muted);margin-top:2px;line-height:1.4;}
+
+/* ===== INVENTARIZATSIYA ===== */
+.inv-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px;}
+.inv-card{background:var(--white);border-radius:12px;padding:14px 16px;box-shadow:var(--card-shadow);border:1px solid var(--border);border-top:3px solid var(--green);animation:fadeUp 0.4s 0.2s both;}
+.inv-card.warn{border-top-color:var(--yellow);}
+.inv-card.danger{border-top-color:var(--red);}
+.inv-card.info{border-top-color:var(--blue);}
+.inv-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.inv-ico{font-size:1.4rem;}
+.inv-status{font-size:0.67rem;font-weight:700;padding:2px 8px;border-radius:10px;}
+.inv-title{font-size:0.72rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;}
+.inv-val{font-family:'Montserrat',sans-serif;font-size:1.55rem;font-weight:900;color:var(--text);line-height:1;}
+.inv-desc{font-size:0.72rem;color:var(--muted);margin-top:6px;line-height:1.4;}
+.inv-bar{height:5px;background:#e8edf2;border-radius:3px;overflow:hidden;margin-top:8px;}
+.inv-fill{height:100%;border-radius:3px;}
+.inv-fill-g{background:linear-gradient(90deg,#2d6a4f,#52b788);}
+.inv-fill-y{background:linear-gradient(90deg,#d97706,#f59e0b);}
+.inv-fill-r{background:linear-gradient(90deg,#c1440e,#e76f51);}
+.inv-fill-b{background:linear-gradient(90deg,#1565c0,#1976d2);}
+
+/* INV TABLE */
+.inv-table-card{background:var(--white);border-radius:12px;padding:16px;box-shadow:var(--card-shadow);border:1px solid var(--border);margin-bottom:16px;animation:fadeUp 0.4s 0.25s both;}
+
+/* ===== LOKALIZATSIYA ===== */
+.lok-grid{display:grid;grid-template-columns:1.4fr 1fr;gap:14px;margin-bottom:16px;}
+.lok-map-card{background:var(--white);border-radius:12px;padding:16px;box-shadow:var(--card-shadow);border:1px solid var(--border);animation:fadeUp 0.4s 0.3s both;}
+#lokMap{width:100%;height:280px;border-radius:10px;margin-top:10px;}
+.lok-right{display:flex;flex-direction:column;gap:10px;}
+.lok-stat-card{background:var(--white);border-radius:12px;padding:14px 16px;box-shadow:var(--card-shadow);border:1px solid var(--border);animation:fadeUp 0.4s 0.35s both;}
+.lok-item{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--bg);font-size:0.81rem;}
+.lok-item:last-child{border-bottom:none;}
+.lok-name{display:flex;align-items:center;gap:8px;font-weight:600;}
+.lok-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+.lok-detail{display:flex;flex-direction:column;align-items:flex-end;gap:2px;}
+.lok-coord{font-size:0.68rem;color:var(--muted);}
+.lok-count{font-size:0.76rem;font-weight:700;}
+
+/* MUAMMO KARTALAR */
+.problem-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px;}
+.prob-card{background:var(--white);border-radius:12px;padding:14px;box-shadow:var(--card-shadow);border:1px solid var(--border);animation:fadeUp 0.4s 0.4s both;}
+.prob-hdr{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+.prob-ico{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0;}
+.prob-title{font-size:0.82rem;font-weight:700;color:var(--text);}
+.prob-sub{font-size:0.72rem;color:var(--muted);}
+.prob-list{}
+.prob-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--bg);font-size:0.79rem;}
+.prob-row:last-child{border-bottom:none;}
+.prob-key{color:var(--muted);}
+.prob-val{font-weight:700;color:var(--text);}
+
+/* BOTTOM */
+.bot-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;}
+.chart-card{background:var(--white);border-radius:12px;padding:16px;box-shadow:var(--card-shadow);border:1px solid var(--border);}
+.iq-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--bg);}
+.iq-temp{font-family:'Montserrat',sans-serif;font-size:2.6rem;font-weight:900;line-height:1;}
+.iq-temp sup{font-size:0.95rem;color:var(--muted);}
+.iq-place{font-size:0.7rem;color:var(--muted);margin-top:2px;}
+.iq-ico{font-size:2.3rem;}
+.iq-row{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:var(--bg);border-radius:7px;margin-bottom:5px;font-size:0.79rem;}
+.iq-row:last-child{margin-bottom:0;}
+.iq-lbl{color:var(--muted);}
+.iq-val{font-weight:700;}
+.oz-item{margin-bottom:11px;}
+.oz-item:last-child{margin-bottom:0;}
+.oz-top{display:flex;justify-content:space-between;margin-bottom:4px;}
+.oz-name{font-size:0.78rem;font-weight:600;}
+.oz-pct{font-size:0.75rem;font-weight:700;}
+.oz-bar{height:6px;background:#e8edf2;border-radius:3px;overflow:hidden;}
+.oz-fill{height:100%;border-radius:3px;transition:width 1.2s ease;}
+.oz-g .oz-fill{background:linear-gradient(90deg,#2d6a4f,#52b788);}
+.oz-g .oz-pct{color:var(--green);}
+.oz-y .oz-fill{background:linear-gradient(90deg,#d97706,#f59e0b);}
+.oz-y .oz-pct{color:#b45309;}
+.oz-r .oz-fill{background:linear-gradient(90deg,#c1440e,#e76f51);}
+.oz-r .oz-pct{color:var(--red);}
+
+/* TABS */
+.tabs{display:flex;gap:2px;margin-bottom:12px;background:var(--bg);border-radius:8px;padding:3px;}
+.tab{padding:5px 14px;border-radius:6px;font-size:0.76rem;font-weight:600;cursor:pointer;color:var(--muted);transition:all 0.15s;border:none;background:transparent;font-family:'Inter',sans-serif;}
+.tab.active{background:var(--white);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,0.08);}
+
+/* MODAL */
+.overlay{display:none;position:fixed;inset:0;background:rgba(26,35,50,0.55);z-index:200;align-items:center;justify-content:center;backdrop-filter:blur(3px);}
+.overlay.open{display:flex;}
+.modal{background:var(--white);border-radius:16px;padding:24px;width:430px;max-width:95vw;box-shadow:0 20px 60px rgba(26,35,50,0.2);}
+.modal-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;}
+.modal-title{font-family:'Montserrat',sans-serif;font-size:1rem;font-weight:800;color:var(--green);}
+.modal-close{background:none;border:none;font-size:1.2rem;cursor:pointer;color:var(--muted);}
+.fg{margin-bottom:12px;}
+.fg label{display:block;font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;color:var(--muted);margin-bottom:4px;}
+.fg input,.fg select,.fg textarea{width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:8px;font-family:'Inter',sans-serif;font-size:0.85rem;color:var(--text);outline:none;transition:border-color 0.2s;}
+.fg input:focus,.fg select:focus{border-color:var(--green);}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.modal-foot{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;padding-top:14px;border-top:1px solid var(--border);}
+.btn-ghost{background:var(--bg);border:1px solid var(--border);color:var(--muted);padding:7px 16px;border-radius:7px;font-family:'Inter',sans-serif;font-weight:600;font-size:0.8rem;cursor:pointer;transition:all 0.15s;}
+.btn-ghost:hover{border-color:var(--green);color:var(--green);}
+.toast{display:none;position:fixed;bottom:20px;right:20px;background:var(--green);color:#fff;padding:11px 20px;border-radius:10px;font-weight:700;font-size:0.83rem;box-shadow:0 6px 24px rgba(45,106,79,0.3);z-index:300;}
+
+.divider{height:1px;background:var(--border);margin:6px 0 16px;}
+
+@media(max-width:1200px){.kpi-grid{grid-template-columns:repeat(3,1fr);}.inv-grid{grid-template-columns:repeat(2,1fr);}}
+@media(max-width:900px){.main-grid{grid-template-columns:1fr;}.bot-grid{grid-template-columns:1fr;}.lok-grid{grid-template-columns:1fr;}.problem-grid{grid-template-columns:1fr;}}
+@media(max-width:700px){.main{margin-left:0;}.sidebar{display:none;}}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="s-logo">
+    <div class="s-logo-icon">🌿</div>
+    <div><div class="s-logo-text">e-Poda</div><div class="s-logo-sub">Chorvachilik tizimi</div></div>
+  </div>
+  <nav class="s-nav">
+    <a href="/" class="s-item active">🏠 &nbsp;Bosh sahifa</a>
+    <a href="#" class="s-item">🐄 &nbsp;Podalar</a>
+    <a href="#" class="s-item">📋 &nbsp;Pasportlar</a>
+    <a href="#" class="s-item">🧬 &nbsp;Naslchilik</a>
+    <a href="#" class="s-item">💉 &nbsp;Davolashlar</a>
+    <a href="/xarita" class="s-item">🗺️ &nbsp;Xarita</a>
+    <a href="#" class="s-item">📡 &nbsp;RFID teglar</a>
+    <div class="s-section">Inventarizatsiya</div>
+    <a href="#" class="s-item">📦 &nbsp;Ozuqa zaxirasi</a>
+    <a href="#" class="s-item">💊 &nbsp;Dori-darmonlar</a>
+    <a href="#" class="s-item">🔧 &nbsp;Jihozlar</a>
+    <div class="s-section">Lokalizatsiya</div>
+    <a href="#" class="s-item">📍 &nbsp;Poda joylashuvi</a>
+    <a href="#" class="s-item">🌐 &nbsp;Zona xaritasi</a>
+    <div class="s-section">Hisobotlar</div>
+    <a href="#" class="s-item" style="padding-left:20px;font-size:0.8rem;">📈 &nbsp;Statuslar</a>
+    <a href="#" class="s-item">👷 &nbsp;Hodimlar</a>
+  </nav>
+  <div class="s-user">
+    <div class="s-avatar">👤</div>
+    <div><div class="s-uname">Manzura</div><div class="s-urole">Administrator</div></div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <div class="tb-breadcrumb">e-Poda &rsaquo; <span>Bosh sahifa</span></div>
+    <div class="tb-right">
+      <div class="tb-date" id="dateChip"></div>
+      <button class="btn btn-primary" onclick="document.getElementById('modal').classList.add('open')">+ Yaylov qo'shish</button>
+    </div>
+  </div>
+
+  <!-- SENSOR STRIP -->
+  <div class="sensor-strip">
+    <div class="sensor"><div class="sensor-icon si-o">🌡️</div><div><div class="sensor-label">Harorat (o'rt)</div><div class="sensor-val">{% if iqlim %}{{ iqlim.temperature_avg|round(1) }}<span class="unit">°C</span>{% else %}—{% endif %}</div><div class="{% if iqlim and iqlim.temperature_avg and iqlim.temperature_avg > 35 %}s-warn{% else %}s-ok{% endif %}">{% if iqlim and iqlim.temperature_avg and iqlim.temperature_avg > 35 %}⚠ Yuqori{% else %}✓ Me'yor{% endif %}</div></div></div>
+    <div class="sensor"><div class="sensor-icon si-b">💧</div><div><div class="sensor-label">Namlik</div><div class="sensor-val">{% if iqlim %}{{ iqlim.humidity|round(0)|int }}<span class="unit">%</span>{% else %}—{% endif %}</div><div class="s-ok">✓ Qulay</div></div></div>
+    <div class="sensor"><div class="sensor-icon si-b">💨</div><div><div class="sensor-label">Shamol tezligi</div><div class="sensor-val">{% if iqlim %}{{ iqlim.wind_speed|round(1) }}<span class="unit"> m/s</span>{% else %}—{% endif %}</div><div class="s-ok">✓ Normal</div></div></div>
+    <div class="sensor"><div class="sensor-icon si-p">🌧️</div><div><div class="sensor-label">Yog'ingarchilik</div><div class="sensor-val">{% if iqlim %}{{ iqlim.precipitation|round(1) }}<span class="unit"> mm</span>{% else %}—{% endif %}</div><div class="s-ok">✓ Normal</div></div></div>
+    <div class="sensor"><div class="sensor-icon si-g">🌱</div><div><div class="sensor-label">Tuproq namligi</div><div class="sensor-val">{% if iqlim %}{{ iqlim.soil_moisture|round(1) }}<span class="unit">%</span>{% else %}—{% endif %}</div><div class="s-ok">✓ Yaxshi</div></div></div>
+  </div>
+
+  <div class="content">
+
+    <!-- KPI -->
+    <div class="sec-hdr"><div class="sec-title">Asosiy ma'lumotlar</div></div>
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-icon">🐄</div><div class="kpi-label">Jami qoramollar</div><div class="kpi-val">{{ stats.jami_chorva }}</div><div class="kpi-badge kb-g">—♂ / —♀</div></div>
+      <div class="kpi"><div class="kpi-icon">📐</div><div class="kpi-label">Yaylov hududi</div><div class="kpi-val">{{ stats.jami_hudud }}</div><div class="kpi-badge kb-g">{{ stats.jami_yaylov }} ta yaylov</div></div>
+      <div class="kpi"><div class="kpi-icon">✅</div><div class="kpi-label">Sog'lom mollar</div><div class="kpi-val">{{ stats.sog_lom }}</div><div class="kpi-badge kb-g">Yaxshi holat</div></div>
+      <div class="kpi"><div class="kpi-icon">👁️</div><div class="kpi-label">Nazorat ostida</div><div class="kpi-val">0</div><div class="kpi-badge kb-o">Kuzatuvda</div></div>
+      <div class="kpi"><div class="kpi-icon">🩺</div><div class="kpi-label">Kasal mollar</div><div class="kpi-val">{{ stats.kasal }}</div><div class="kpi-badge kb-r">{{ stats.kasal }} kasal</div></div>
+    </div>
+
+    <!-- MAIN ROW -->
+    <div class="main-grid">
+      <div class="card">
+        <div class="sec-hdr"><div class="sec-title">Yaylovlar ro'yxati</div><a href="/xarita" class="sec-link">Xaritada ko'rish →</a></div>
+        <table>
+          <thead><tr><th>Yaylov nomi</th><th>Maydon</th><th>Chorva</th><th>Holat</th><th></th></tr></thead>
+          <tbody>
+            {% for y in yaylovlar %}
+            <tr>
+              <td><strong>{{ y.nomi }}</strong><br><span style="font-size:0.72rem;color:var(--muted)">{{ y.region }}{% if y.district %}, {{ y.district }}{% endif %}</span></td>
+              <td style="color:var(--muted)">{{ y.area_ha }} ga</td>
+              <td><strong>{{ y.jami_chorva or 0 }}</strong> bosh</td>
+              <td>{% if y.holati == 'yaxshi' %}<span class="badge bg-g">Yaxshi</span>{% elif y.holati == 'ortacha' %}<span class="badge bg-y">O'rtacha</span>{% else %}<span class="badge bg-r">Yomon</span>{% endif %}</td>
+              <td><a href="/yaylov/{{ y.pasture_id }}" class="tlink">Ko'rish →</a></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" style="text-align:center;color:var(--muted);padding:20px 0">Yaylov qo'shilmagan</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="card">
+        <div class="sec-hdr"><div class="sec-title">Ogohlantirishlar</div></div>
+        <div class="alert-row ar-r"><div class="ar-ico">🌡️</div><div><div class="ar-title">Yuqori harorat — B Yaylov</div><div class="ar-sub">Qoramol harorati 39.2°C. Veterinar chaqirilsin.</div></div></div>
+        <div class="alert-row ar-y"><div class="ar-ico">📦</div><div><div class="ar-title">Ozuqa zaxirasi kritik darajada</div><div class="ar-sub">Shortanbaydagi yaylovda zaxira 32% ga tushgan.</div></div></div>
+        <div class="alert-row ar-b"><div class="ar-ico">🌧️</div><div><div class="ar-title">Ertaga yomg'ir kutilmoqda</div><div class="ar-sub">Podalarni boshpanaga olib o'tish tavsiya etiladi.</div></div></div>
+        <div class="alert-row ar-g"><div class="ar-ico">✅</div><div><div class="ar-title">Shimoliy yaylov — sog'lom holat</div><div class="ar-sub">Barcha ko'rsatkichlar me'yor doirasida.</div></div></div>
+      </div>
+    </div>
+
+    <!-- ===== INVENTARIZATSIYA ===== -->
+    <div class="divider"></div>
+    <div class="sec-hdr">
+      <div class="sec-title">📦 Inventarizatsiya holati</div>
+      <div style="display:flex;gap:8px;">
+        <a href="#" class="btn btn-outline btn-sm">Hisobot chiqarish</a>
+        <a href="#" class="btn btn-primary btn-sm">+ Kirim qilish</a>
+      </div>
+    </div>
+
+    <!-- 4 ta asosiy inventar karta -->
+    <div class="inv-grid">
+      <div class="inv-card">
+        <div class="inv-hdr"><div class="inv-ico">🌾</div><span class="inv-status kb-g">Yetarli</span></div>
+        <div class="inv-title">Ozuqa zaxirasi</div>
+        <div class="inv-val">4 200 <span style="font-size:0.9rem;color:var(--muted);font-weight:600">kg</span></div>
+        <div class="inv-bar"><div class="inv-fill inv-fill-g" style="width:72%"></div></div>
+        <div class="inv-desc">72% to'lgan · 30 kunlik zaxira</div>
+      </div>
+      <div class="inv-card warn">
+        <div class="inv-hdr"><div class="inv-ico">💊</div><span class="inv-status kb-o">Kam qoldi</span></div>
+        <div class="inv-title">Dori-darmonlar</div>
+        <div class="inv-val">38 <span style="font-size:0.9rem;color:var(--muted);font-weight:600">dona</span></div>
+        <div class="inv-bar"><div class="inv-fill inv-fill-y" style="width:38%"></div></div>
+        <div class="inv-desc">38% qoldi · 10 kun ichida tugaydi</div>
+      </div>
+      <div class="inv-card danger">
+        <div class="inv-hdr"><div class="inv-ico">💉</div><span class="inv-status kb-r">Kritik</span></div>
+        <div class="inv-title">Vaksinalar</div>
+        <div class="inv-val">12 <span style="font-size:0.9rem;color:var(--muted);font-weight:600">ml</span></div>
+        <div class="inv-bar"><div class="inv-fill inv-fill-r" style="width:12%"></div></div>
+        <div class="inv-desc">12% qoldi · Tezda buyurtma bering!</div>
+      </div>
+      <div class="inv-card info">
+        <div class="inv-hdr"><div class="inv-ico">🔧</div><span class="inv-status kb-b">Normal</span></div>
+        <div class="inv-title">Jihozlar (ish holati)</div>
+        <div class="inv-val">14 <span style="font-size:0.9rem;color:var(--muted);font-weight:600">ta</span></div>
+        <div class="inv-bar"><div class="inv-fill inv-fill-b" style="width:85%"></div></div>
+        <div class="inv-desc">2 ta ta'mirlashda · 12 ta ishlamoqda</div>
+      </div>
+    </div>
+
+    <!-- Inventar jadvali -->
+    <div class="inv-table-card">
+      <div class="sec-hdr">
+        <div class="sec-title">Inventar batafsil ro'yxati</div>
+        <div style="display:flex;gap:6px;">
+          <button class="tab active" onclick="switchTab(this,'all')">Barchasi</button>
+          <button class="tab" onclick="switchTab(this,'ozuqa')">Ozuqa</button>
+          <button class="tab" onclick="switchTab(this,'dori')">Dorilar</button>
+          <button class="tab" onclick="switchTab(this,'jihozlar')">Jihozlar</button>
+        </div>
+      </div>
+      <table>
+        <thead><tr><th>Mahsulot nomi</th><th>Kategoriya</th><th>Miqdor</th><th>Birlik</th><th>Holat</th><th>Oxirgi yangilanish</th><th></th></tr></thead>
+        <tbody>
+          <tr><td><strong>Beda o'ti</strong></td><td style="color:var(--muted)">Ozuqa</td><td><strong>1 800</strong></td><td>kg</td><td><span class="badge bg-g">Yetarli</span></td><td style="color:var(--muted);font-size:0.76rem">25.03.2026</td><td><a href="#" class="tlink">Tahrirlash</a></td></tr>
+          <tr><td><strong>Silos</strong></td><td style="color:var(--muted)">Ozuqa</td><td><strong>2 400</strong></td><td>kg</td><td><span class="badge bg-g">Yetarli</span></td><td style="color:var(--muted);font-size:0.76rem">25.03.2026</td><td><a href="#" class="tlink">Tahrirlash</a></td></tr>
+          <tr><td><strong>Antibiotik (Oksitetratsikl.)</strong></td><td style="color:var(--muted)">Dori</td><td><strong>24</strong></td><td>dona</td><td><span class="badge bg-y">Kam qoldi</span></td><td style="color:var(--muted);font-size:0.76rem">20.03.2026</td><td><a href="#" class="tlink">Tahrirlash</a></td></tr>
+          <tr><td><strong>FMD vaktsinasi</strong></td><td style="color:var(--muted)">Vaktsina</td><td><strong>12</strong></td><td>ml</td><td><span class="badge bg-r">Kritik</span></td><td style="color:var(--muted);font-size:0.76rem">18.03.2026</td><td><a href="#" class="tlink">Tahrirlash</a></td></tr>
+          <tr><td><strong>Sog'ish mashinasi</strong></td><td style="color:var(--muted)">Jihozlar</td><td><strong>3</strong></td><td>ta</td><td><span class="badge bg-g">Ishlamoqda</span></td><td style="color:var(--muted);font-size:0.76rem">01.03.2026</td><td><a href="#" class="tlink">Tahrirlash</a></td></tr>
+          <tr><td><strong>Generator</strong></td><td style="color:var(--muted)">Jihozlar</td><td><strong>1</strong></td><td>ta</td><td><span class="badge bg-y">Ta'mirlashda</span></td><td style="color:var(--muted);font-size:0.76rem">10.03.2026</td><td><a href="#" class="tlink">Tahrirlash</a></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ===== LOKALIZATSIYA ===== -->
+    <div class="divider"></div>
+    <div class="sec-hdr">
+      <div class="sec-title">📍 Lokalizatsiya — Poda joylashuvi</div>
+      <a href="/xarita" class="sec-link">To'liq xaritada ko'rish →</a>
+    </div>
+
+    <div class="lok-grid">
+      <!-- Mini xarita -->
+      <div class="lok-map-card">
+        <div class="sec-hdr" style="margin-bottom:0">
+          <div class="sec-title">Real vaqt xaritasi</div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <span style="font-size:0.72rem;color:var(--muted)">{{ yaylovlar|length }} ta zona</span>
+          </div>
+        </div>
+        <div id="lokMap"></div>
+      </div>
+
+      <!-- Zona ro'yxati -->
+      <div class="lok-right">
+        <div class="lok-stat-card">
+          <div class="sec-hdr"><div class="sec-title">Poda zonalari</div></div>
+          {% for y in yaylovlar %}
+          <div class="lok-item">
+            <div class="lok-name">
+              <div class="lok-dot" style="background:{% if y.holati=='yaxshi' %}#52b788{% elif y.holati=="o'rtacha" %}#f59e0b{% else %}#d32f2f{% endif %}"></div>
+              {{ y.nomi }}
+            </div>
+            <div class="lok-detail">
+              <div class="lok-coord">{{ y.latitude }}, {{ y.longitude }}</div>
+              <div class="lok-count" style="color:{% if y.holati=='yaxshi' %}var(--green){% elif y.holati=="o'rtacha" or y.holati=='o\'rtacha' %}var(--yellow){% else %}var(--red){% endif %}">
+                {% if y.holati=='yaxshi' %}✅{% elif y.holati=="o'rtacha" or y.holati=="o'rtacha" %}⚠️{% else %}❌{% endif %} {{ y.holati }}
+              </div>
+            </div>
+          </div>
+          {% else %}
+          <div style="text-align:center;color:var(--muted);padding:16px 0;font-size:0.82rem;">Yaylov qo'shilmagan</div>
+          {% endfor %}
+        </div>
+
+        <!-- Muammolar -->
+        <div class="lok-stat-card">
+          <div class="sec-hdr"><div class="sec-title">Lokalizatsiya muammolari</div></div>
+          <div class="alert-row ar-r" style="margin-bottom:6px;">
+            <div class="ar-ico">📡</div>
+            <div><div class="ar-title">RFID signal yo'qoldi — 3-zona</div><div class="ar-sub">12 ta mol kuzatuvdan chiqib ketdi.</div></div>
+          </div>
+          <div class="alert-row ar-y">
+            <div class="ar-ico">🚧</div>
+            <div><div class="ar-title">G'arbiy chegaradan chiqish</div><div class="ar-sub">2 ta qoramol belgilangan zonadan tashqarida.</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3 ta muammo karta -->
+    <div class="problem-grid">
+      <div class="prob-card">
+        <div class="prob-hdr">
+          <div class="prob-ico si-r" style="background:var(--red-bg);">📡</div>
+          <div><div class="prob-title">RFID Monitoring</div><div class="prob-sub">Signal muammolari</div></div>
+        </div>
+        <div class="prob-list">
+          <div class="prob-row"><span class="prob-key">Jami teglar</span><span class="prob-val">{{ stats.jami_chorva }} ta</span></div>
+          <div class="prob-row"><span class="prob-key">Faol teglar</span><span class="prob-val" style="color:var(--green)">{{ [stats.jami_chorva - 12, 0]|max }} ta</span></div>
+          <div class="prob-row"><span class="prob-key">Signal yo'q</span><span class="prob-val" style="color:var(--red)">12 ta</span></div>
+          <div class="prob-row"><span class="prob-key">Zonadan tashqari</span><span class="prob-val" style="color:var(--orange)">2 ta</span></div>
+        </div>
+      </div>
+      <div class="prob-card">
+        <div class="prob-hdr">
+          <div class="prob-ico" style="background:var(--blue-bg);">🗺️</div>
+          <div><div class="prob-title">Zona nazorati</div><div class="prob-sub">Chegaralar holati</div></div>
+        </div>
+        <div class="prob-list">
+          <div class="prob-row"><span class="prob-key">Jami zonalar</span><span class="prob-val">{{ stats.jami_yaylov }} ta</span></div>
+          <div class="prob-row"><span class="prob-key">Faol zonalar</span><span class="prob-val" style="color:var(--green)">{{ stats.yaxshi }} ta</span></div>
+          <div class="prob-row"><span class="prob-key">Muammo bor</span><span class="prob-val" style="color:var(--orange)">{{ [stats.jami_yaylov - stats.yaxshi, 0]|max }} ta</span></div>
+          <div class="prob-row"><span class="prob-key">Yopiq zonalar</span><span class="prob-val" style="color:var(--muted)">0 ta</span></div>
+        </div>
+      </div>
+      <div class="prob-card">
+        <div class="prob-hdr">
+          <div class="prob-ico" style="background:var(--orange-bg);">📦</div>
+          <div><div class="prob-title">Inventar xavfi</div><div class="prob-sub">Tez tugaydigan tovarlar</div></div>
+        </div>
+        <div class="prob-list">
+          <div class="prob-row"><span class="prob-key">FMD vaktsinasi</span><span class="prob-val" style="color:var(--red)">Kritik (12 ml)</span></div>
+          <div class="prob-row"><span class="prob-key">Antibiotik</span><span class="prob-val" style="color:var(--orange)">Kam (24 dona)</span></div>
+          <div class="prob-row"><span class="prob-key">Generator</span><span class="prob-val" style="color:var(--yellow)">Ta'mirlashda</span></div>
+          <div class="prob-row"><span class="prob-key">Suv zaxirasi</span><span class="prob-val" style="color:var(--red)">32%</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOTTOM -->
+    <div class="divider"></div>
+    <div class="bot-grid">
+      <div class="chart-card">
+        <div class="sec-hdr"><div class="sec-title">Zot bo'yicha taqsimot</div></div>
+        <canvas id="chart" height="200"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="sec-hdr"><div class="sec-title">Iqlim holati</div></div>
+        {% if iqlim %}
+        <div class="iq-top">
+          <div><div class="iq-temp">{{ iqlim.temperature_avg|round(1) }}<sup>°C</sup></div><div class="iq-place">{{ iqlim.date }}</div></div>
+          <div style="font-size:2.2rem">{% if iqlim.temperature_avg and iqlim.temperature_avg > 30 %}☀️{% elif iqlim.precipitation and iqlim.precipitation > 5 %}🌧️{% else %}⛅{% endif %}</div>
+        </div>
+        <div class="iq-row"><span class="iq-lbl">🌡️ Maks harorat</span><span class="iq-val">{{ iqlim.temperature_max|round(1) }}°C</span></div>
+        <div class="iq-row"><span class="iq-lbl">💧 Namlik</span><span class="iq-val">{{ iqlim.humidity|round(0)|int }}%</span></div>
+        <div class="iq-row"><span class="iq-lbl">💨 Shamol</span><span class="iq-val">{{ iqlim.wind_speed|round(1) }} m/s</span></div>
+        <div class="iq-row"><span class="iq-lbl">🌧️ Yog'ingarchilik</span><span class="iq-val">{{ iqlim.precipitation|round(1) }} mm</span></div>
+        <div class="iq-row"><span class="iq-lbl">🌱 Tuproq namligi</span><span class="iq-val">{{ iqlim.soil_moisture|round(1) }}%</span></div>
+        {% else %}
+        <div style="text-align:center;color:var(--muted);padding:2rem 0">
+          <div style="font-size:2rem;margin-bottom:8px">🌡️</div>
+          <div>Iqlim ma'lumoti yo'q</div>
+          <div style="font-size:0.75rem;margin-top:4px">iqlim_malumotlari jadvalini to'ldiring</div>
+        </div>
+        {% endif %}
+      </div>
+      <div class="chart-card">
+        <div class="sec-hdr"><div class="sec-title">Ozuqa holati</div></div>
+        <div class="oz-item oz-g"><div class="oz-top"><span class="oz-name">🌿 Yashil o'tlar</span><span class="oz-pct">85%</span></div><div class="oz-bar"><div class="oz-fill" style="width:85%"></div></div></div>
+        <div class="oz-item oz-g"><div class="oz-top"><span class="oz-name">🌾 Bug'doy poyalari</span><span class="oz-pct">72%</span></div><div class="oz-bar"><div class="oz-fill" style="width:72%"></div></div></div>
+        <div class="oz-item oz-y"><div class="oz-top"><span class="oz-name">🍀 Yonca</span><span class="oz-pct">45%</span></div><div class="oz-bar"><div class="oz-fill" style="width:45%"></div></div></div>
+        <div class="oz-item oz-r"><div class="oz-top"><span class="oz-name">💧 Suv zaxirasi</span><span class="oz-pct">32%</span></div><div class="oz-bar"><div class="oz-fill" style="width:32%"></div></div></div>
+        <div class="oz-item oz-g"><div class="oz-top"><span class="oz-name">⚗️ Mineral to'pchalar</span><span class="oz-pct">91%</span></div><div class="oz-bar"><div class="oz-fill" style="width:91%"></div></div></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="overlay" id="modal">
+  <div class="modal">
+    <div class="modal-hdr">
+      <div class="modal-title">+ Yangi Yaylov Qo'shish</div>
+      <button class="modal-close" onclick="document.getElementById('modal').classList.remove('open')">✕</button>
+    </div>
+    <div class="frow">
+      <div class="fg"><label>Yaylov nomi</label><input type="text" id="m_nomi" placeholder="Masalan: Shimoliy yaylov"></div>
+      <div class="fg"><label>Viloyat (Region)</label><input type="text" id="m_region" placeholder="Toshkent"></div>
+    </div>
+    <div class="frow">
+      <div class="fg"><label>Tuman (District)</label><input type="text" id="m_district" placeholder="Oqqo'rg'on"></div>
+      <div class="fg"><label>Maydon (ga)</label><input type="number" id="m_hudud" placeholder="100"></div>
+    </div>
+    <div class="frow">
+      <div class="fg"><label>Tuproq turi</label><input type="text" id="m_soil" placeholder="Qumloq"></div>
+      <div class="fg"><label>O'simlik turi</label><input type="text" id="m_veg" placeholder="Yaylov o'tlari"></div>
+    </div>
+    <div class="frow">
+      <div class="fg"><label>Suv manbai</label><input type="text" id="m_water" placeholder="Daryo, quduq..."></div>
+      <div class="fg"><label>Foydalanish turi</label><input type="text" id="m_usage" placeholder="Yaylov, o'tloq..."></div>
+    </div>
+    <div class="frow">
+      <div class="fg"><label>Holati</label><select id="m_holat"><option value="yaxshi">✅ Yaxshi</option><option value="ortacha">⚠️ O'rtacha</option><option value="yomon">❌ Yomon</option></select></div>
+      <div class="fg"><label>Maydon (Lat)</label><input type="number" id="m_lat" step="0.0001" placeholder="41.2995"></div>
+    </div>
+    <div class="fg"><label>Uzunlik (Lng)</label><input type="number" id="m_lng" step="0.0001" placeholder="64.0"></div>
+    <div class="fg"><label>Izoh</label><textarea id="m_izoh" rows="2" placeholder="Qo'shimcha ma'lumot..."></textarea></div>
+    <div class="modal-foot">
+      <button class="btn-ghost" onclick="document.getElementById('modal').classList.remove('open')">Bekor</button>
+      <button class="btn btn-primary" onclick="save()">Saqlash</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast">✅ Muvaffaqiyatli saqlandi!</div>
+
+<script>
+document.getElementById('dateChip').textContent = new Date().toLocaleDateString('uz-UZ',{weekday:'short',day:'numeric',month:'long',year:'numeric'});
+
+// Chart
+const cstats = {{ chorva_stats | tojson }};
+new Chart(document.getElementById('chart'),{
+  type:'doughnut',
+  data:{labels:cstats.map(x=>x.nomi||'Boshqa'),datasets:[{data:cstats.map(x=>x.jami||0),backgroundColor:['#2d6a4f','#52b788','#e9c46a','#e76f51','#74b3ce','#95d5b2'],borderWidth:3,borderColor:'#fff'}]},
+  options:{responsive:true,cutout:'65%',plugins:{legend:{position:'bottom',labels:{color:'#6b7f96',font:{family:'Inter',size:11},padding:10,boxWidth:12}}}}
+});
+
+// Mini xarita
+const lokMap = L.map('lokMap').setView([41.2995, 64.0], 6);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OSM',maxZoom:19}).addTo(lokMap);
+
+const yaylovlar = {{ yaylovlar | tojson }};
+const colors = {yaxshi:'#52b788',"o'rtacha":'#f59e0b',yomon:'#d32f2f'};
+const mkrs = [];
+yaylovlar.forEach(y=>{
+  const lat=parseFloat(y.latitude), lng=parseFloat(y.longitude);
+  if(isNaN(lat)||isNaN(lng)) return;
+  const col = colors[y.holati]||'#52b788';
+  const icon = L.divIcon({
+    html:`<div style="width:14px;height:14px;background:${col};border:2px solid #fff;border-radius:50%;box-shadow:0 2px 6px rgba(0,0,0,0.3)"></div>`,
+    iconSize:[14,14],iconAnchor:[7,7],className:''
+  });
+  const m = L.marker([lat,lng],{icon}).addTo(lokMap);
+  m.bindPopup(`<strong>${y.nomi}</strong><br>Holat: ${y.holati}<br>Maydon: ${y.area_ha} ga`);
+  mkrs.push(m);
+});
+if(mkrs.length>0){
+  try{ lokMap.fitBounds(L.featureGroup(mkrs).getBounds().pad(0.2)); }catch(e){}
+}
+
+// Tabs
+function switchTab(el, cat){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// Save
+async function save(){
+  const fd=new FormData();
+  fd.append('nomi',document.getElementById('m_nomi').value);
+  fd.append('region',document.getElementById('m_region').value);
+  fd.append('district',document.getElementById('m_district').value);
+  fd.append('area_ha',document.getElementById('m_hudud').value);
+  fd.append('soil_type',document.getElementById('m_soil').value);
+  fd.append('vegetation_type',document.getElementById('m_veg').value);
+  fd.append('water_source',document.getElementById('m_water').value);
+  fd.append('usage_type',document.getElementById('m_usage').value);
+  fd.append('holati',document.getElementById('m_holat').value);
+  fd.append('lat',document.getElementById('m_lat').value||'41.2995');
+  fd.append('lng',document.getElementById('m_lng').value||'64.0');
+  fd.append('description',document.getElementById('m_izoh').value);
+  const r=await fetch('/yaylov/qoshish',{method:'POST',body:fd});
+  const j=await r.json();
+  if(j.success){
+    document.getElementById('modal').classList.remove('open');
+    const t=document.getElementById('toast');
+    t.style.display='block';
+    setTimeout(()=>{t.style.display='none';location.reload();},2000);
+  }
+}
+</script>
+</body>
+</html>
